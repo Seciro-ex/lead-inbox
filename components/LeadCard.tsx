@@ -24,6 +24,7 @@ import { formatPhone, phoneDigits, SCORES, STATUSES, type Lead, type Status } fr
 export const SCORE_COLOR = { hot: "error", warm: "warning", cold: "info" } as const;
 
 const LONG_GOAL = 280;
+const LONG_GOAL_IN_GRID = 120;
 
 export function duration(ms: number) {
   const minutes = Math.max(0, Math.floor(ms / 60_000));
@@ -47,13 +48,15 @@ type Props = {
   now: number;
   fresh: boolean;
   scoring: boolean;
+  /** Narrow card for the grid view: everything in one column. */
+  compact: boolean;
   onStatus: (status: Status) => void;
   onScore: () => void;
   onCopy: (text: string) => void;
   onCall: (event: React.MouseEvent) => void;
 };
 
-export default function LeadCard({ lead, now, fresh, scoring, onStatus, onScore, onCopy, onCall }: Props) {
+export default function LeadCard({ lead, now, fresh, scoring, compact, onStatus, onScore, onCopy, onCall }: Props) {
   const [expanded, setExpanded] = useState(false);
   const created = Date.parse(lead.created_at);
   const age = now - created;
@@ -67,7 +70,8 @@ export default function LeadCard({ lead, now, fresh, scoring, onStatus, onScore,
   // A brand-new lead has no score for a few seconds while the AI works.
   const pending = scoring || (!lead.score && age < 60_000);
   const stripe = lead.score ? `${SCORE_COLOR[lead.score]}.main` : "divider";
-  const long = lead.goal.length > LONG_GOAL;
+  const limit = compact ? LONG_GOAL_IN_GRID : LONG_GOAL;
+  const long = lead.goal.length > limit;
 
   return (
     <Paper
@@ -104,7 +108,7 @@ export default function LeadCard({ lead, now, fresh, scoring, onStatus, onScore,
           color="success"
           size="large"
           startIcon={<CallIcon />}
-          sx={{ flex: { xs: "1 1 0", sm: "0 0 180px" } }}
+          sx={{ flex: { xs: "1 1 0", sm: compact ? "1 1 0" : "0 0 180px" } }}
         >
           Zvanīt
         </Button>
@@ -125,13 +129,13 @@ export default function LeadCard({ lead, now, fresh, scoring, onStatus, onScore,
           value={lead.status}
           onChange={(event) => onStatus(event.target.value as Status)}
           slotProps={{ select: { native: true }, htmlInput: { "aria-label": `Statuss: ${lead.name}` } }}
-          sx={{ flex: { xs: "1 1 100%", sm: "0 0 230px" }, ml: { sm: "auto" }, mt: { xs: 1, sm: 0 }, "& .MuiInputBase-root": { minHeight: 46 } }}
+          sx={{ flex: { xs: "1 1 100%", sm: compact ? "1 1 100%" : "0 0 230px" }, ml: { sm: "auto" }, mt: { xs: 1, sm: compact ? 1 : 0 }, "& .MuiInputBase-root": { minHeight: 46 } }}
         >
           {Object.entries(STATUSES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </TextField>
       </Box>
 
-      <Box sx={{ display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "repeat(2, minmax(0, 1fr))" }, columnGap: 3, rowGap: 2, mt: 2 }}>
+      <Box sx={{ display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", md: compact ? "minmax(0, 1fr)" : "repeat(2, minmax(0, 1fr))" }, columnGap: 3, rowGap: 2, mt: 2 }}>
         <Box>
           <Box component="ul" sx={{ listStyle: "none", p: 0, m: 0, display: "grid", gap: 0.5 }}>
             <Detail icon={<IndustryIcon />} label="Nozare">{lead.industry}</Detail>
@@ -141,7 +145,7 @@ export default function LeadCard({ lead, now, fresh, scoring, onStatus, onScore,
           </Box>
           <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5 }}>Ko vēlas sasniegt</Typography>
           <Typography sx={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
-            {long && !expanded ? `${lead.goal.slice(0, LONG_GOAL)}…` : lead.goal}
+            {long && !expanded ? `${lead.goal.slice(0, limit)}…` : lead.goal}
           </Typography>
           {long && (
             <Button size="small" onClick={() => setExpanded(!expanded)} aria-expanded={expanded} sx={{ px: 0 }}>
@@ -150,7 +154,7 @@ export default function LeadCard({ lead, now, fresh, scoring, onStatus, onScore,
           )}
         </Box>
 
-        <Box sx={{ order: { xs: -1, md: 0 }, display: lead.score_reason || lead.opener ? "block" : "none" }}>
+        <Box sx={{ order: { xs: -1, md: compact ? -1 : 0 }, display: lead.score_reason || lead.opener ? "block" : "none" }}>
           {lead.score_reason && (
             <>
               <Typography variant="body2" color="text.secondary">AI vērtējums</Typography>

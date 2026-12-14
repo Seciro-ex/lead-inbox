@@ -2,6 +2,8 @@
 
 import LogoutIcon from "@mui/icons-material/Logout";
 import SearchIcon from "@mui/icons-material/Search";
+import GridViewIcon from "@mui/icons-material/GridViewOutlined";
+import ListViewIcon from "@mui/icons-material/ViewAgendaOutlined";
 import Alert from "@mui/material/Alert";
 import AppBar from "@mui/material/AppBar";
 import Box from "@mui/material/Box";
@@ -16,10 +18,15 @@ import Stack from "@mui/material/Stack";
 import Tab from "@mui/material/Tab";
 import Tabs from "@mui/material/Tabs";
 import TextField from "@mui/material/TextField";
+import ToggleButton from "@mui/material/ToggleButton";
+import ToggleButtonGroup from "@mui/material/ToggleButtonGroup";
 import Toolbar from "@mui/material/Toolbar";
+import Tooltip from "@mui/material/Tooltip";
+import useMediaQuery from "@mui/material/useMediaQuery";
+import type { Theme } from "@mui/material/styles";
 import Typography from "@mui/material/Typography";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import CallDialog from "@/components/CallDialog";
 import LeadCard, { SCORE_COLOR } from "@/components/LeadCard";
 import { phoneDigits, SCORES, STATUSES, type Lead, type Score, type Status } from "@/lib/leads";
@@ -28,6 +35,20 @@ const POLL_MS = 4_000;
 
 // tel: links only dial on a phone.
 const isPhone = () => /Android.*Mobile|iPhone|iPod|Windows Phone/i.test(navigator.userAgent);
+
+type View = "list" | "grid";
+
+// The chosen view is remembered in this browser.
+const VIEW_KEY = "inbox-view";
+const savedView = (): View => (localStorage.getItem(VIEW_KEY) === "grid" ? "grid" : "list");
+function subscribeView(onChange: () => void) {
+  window.addEventListener("storage", onChange);
+  return () => window.removeEventListener("storage", onChange);
+}
+function saveView(view: View) {
+  localStorage.setItem(VIEW_KEY, view);
+  window.dispatchEvent(new Event("storage"));
+}
 
 export default function Inbox() {
   const router = useRouter();
@@ -40,6 +61,11 @@ export default function Inbox() {
   const [scoring, setScoring] = useState<Set<string>>(new Set());
   const [toast, setToast] = useState("");
   const [calling, setCalling] = useState<Lead | null>(null);
+  const view = useSyncExternalStore(subscribeView, savedView, (): View => "list");
+  // A phone has room for one column only, so the choice exists on wider screens.
+  const wide = useMediaQuery((theme: Theme) => theme.breakpoints.up("md"));
+  const grid = wide && view === "grid";
+  const width = grid ? "lg" : "md";
   const [now, setNow] = useState(() => Date.now());
   const known = useRef<Set<string> | null>(null);
   // Bumped on every local change, so a poll that started earlier cannot overwrite it.
@@ -186,7 +212,7 @@ export default function Inbox() {
   return (
     <>
       <AppBar position="static" elevation={0} sx={{ bgcolor: "#14213D" }}>
-        <Container maxWidth="md">
+        <Container maxWidth={width}>
           <Toolbar disableGutters sx={{ justifyContent: "space-between" }}>
             <Typography variant="h6" component="h1">Lead Inbox</Typography>
             <IconButton color="inherit" aria-label="Iziet" onClick={logout}><LogoutIcon /></IconButton>
@@ -207,7 +233,7 @@ export default function Inbox() {
       </AppBar>
 
       <Box sx={{ position: "sticky", top: 0, zIndex: 2, bgcolor: "background.default", borderBottom: 1, borderColor: "divider" }}>
-        <Container maxWidth="md" sx={{ py: 1.5 }}>
+        <Container maxWidth={width} sx={{ py: 1.5 }}>
           <TextField
             id="search"
             size="small"
@@ -235,7 +261,7 @@ export default function Inbox() {
               <Tab key={key} value={key} label={`${STATUSES[key]} (${byScore.filter((lead) => lead.status === key).length})`} />
             ))}
           </Tabs>
-          <Stack direction="row" useFlexGap spacing={1} sx={{ mt: 1, flexWrap: "wrap" }}>
+          <Stack direction="row" useFlexGap spacing={1} sx={{ mt: 1, flexWrap: "wrap", alignItems: "center" }}>
             {(Object.keys(SCORES) as Score[]).map((key) => (
               <Chip
                 key={key}
@@ -247,11 +273,26 @@ export default function Inbox() {
                 sx={{ height: 36, borderRadius: 18, bgcolor: score === key ? undefined : "background.paper" }}
               />
             ))}
+            <ToggleButtonGroup
+              size="small"
+              exclusive
+              value={view}
+              onChange={(_, next: View | null) => next && saveView(next)}
+              aria-label="Līdu attēlojums"
+              sx={{ ml: "auto", bgcolor: "background.paper", display: { xs: "none", md: "flex" } }}
+            >
+              <Tooltip title="Saraksts">
+                <ToggleButton value="list" aria-label="Saraksts"><ListViewIcon fontSize="small" /></ToggleButton>
+              </Tooltip>
+              <Tooltip title="Režģis">
+                <ToggleButton value="grid" aria-label="Režģis"><GridViewIcon fontSize="small" /></ToggleButton>
+              </Tooltip>
+            </ToggleButtonGroup>
           </Stack>
         </Container>
       </Box>
 
-      <Container component="main" maxWidth="md" sx={{ py: 2 }}>
+      <Container component="main" maxWidth={width} sx={{ py: 2 }}>
         {offline && <Alert severity="warning" sx={{ mb: 2 }}>Nav savienojuma. Mēģinām vēlreiz.</Alert>}
         {leads === null ? (
           <Stack spacing={2} aria-label="Ielādē" aria-busy="true">
@@ -265,7 +306,13 @@ export default function Inbox() {
             {leads.length > 0 && <Button onClick={clearFilters} sx={{ mt: 1 }}>Notīrīt filtrus</Button>}
           </Box>
         ) : (
-          <Stack spacing={2}>
+          <Box
+            sx={{
+              display: "grid",
+              gap: 2,
+              gridTemplateColumns: grid ? { md: "repeat(2, minmax(0, 1fr))", lg: "repeat(3, minmax(0, 1fr))" } : "minmax(0, 1fr)",
+            }}
+          >
             {visible.map((lead) => (
               <LeadCard
                 key={lead.id}
@@ -273,6 +320,7 @@ export default function Inbox() {
                 now={now}
                 fresh={fresh.has(lead.id)}
                 scoring={scoring.has(lead.id)}
+                compact={grid}
                 onStatus={(next) => changeStatus(lead, next)}
                 onScore={() => rescore(lead)}
                 onCopy={copy}
@@ -283,7 +331,7 @@ export default function Inbox() {
                 }}
               />
             ))}
-          </Stack>
+          </Box>
         )}
       </Container>
 
