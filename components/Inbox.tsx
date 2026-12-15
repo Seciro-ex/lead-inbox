@@ -251,10 +251,11 @@ export default function Inbox() {
             value={status ?? "all"}
             onChange={(_, value: Status | "all") => setStatus(value === "all" ? null : value)}
             variant="scrollable"
-            scrollButtons="auto"
-            allowScrollButtonsMobile
+            // No scroll arrows: when one appeared at an edge, the bar changed width mid-swipe
+            // and the selected tab was scrolled back into view, which made the swipe jerk.
+            scrollButtons={false}
             aria-label="Filtrēt pēc statusa"
-            sx={{ mt: 0.5, "& .MuiTab-root": { minWidth: 0, px: 1.5 }, "& .MuiTabs-scrollButtons": { width: 28 }, "& .MuiTabs-scrollButtons.Mui-disabled": { width: 0 } }}
+            sx={{ mt: 0.5, "& .MuiTab-root": { minWidth: 0, px: 1.5 } }}
           >
             <Tab value="all" label={`Visi (${byScore.length})`} />
             {(Object.keys(STATUSES) as Status[]).map((key) => (
