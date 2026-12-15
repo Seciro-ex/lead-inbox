@@ -109,6 +109,21 @@ Uzdevumā ne viss bija noteikts, tāpēc:
 - **Paziņojumi:** Telegram, jo tas telefonā pienāk sekundēs.
 - **Apgrozījums un nozare:** izvēlnes, nevis brīvs teksts, lai telefonā aizpildīt būtu ātri.
 
+## ✅ Testi
+
+Trīs līmeņi, visi palaižami ar vienu komandu:
+
+| Komanda | Ko pārbauda | Apjoms |
+|---|---|---|
+| `npm test` | Loģiku un API: formas validāciju, telefona formātu, AI atbilžu apstrādi un rezerves modeļus, PIN un sesiju, mēģinājumu ierobežojumu, Telegram ziņas, lidu apstrādes ķēdi | 155 testi, ~1 s |
+| `npm run test:e2e` | Interfeisu īstā pārlūkā, gan datora, gan telefona izmērā: forma, PIN ekrāns, saraksts, filtri, meklēšana, statusi, zvana poga, saraksts/režģis, jauna līda parādīšanās | 116 testi, ~45 s |
+| `npm run test:smoke` | Dzīvo vietni bez PIN: lapas atveras, inbox ir aizvērts, drošības galvenes | 9 pārbaudes |
+
+Testi nepieskaras īstai datubāzei, Gemini vai Telegram: API pieprasījumi pārlūka testos tiek aizstāti, bet loģikas testos datubāze ir atmiņā.
+Pārlūka testiem vajag Microsoft Edge (vai nomaini `channel` failā `playwright.config.ts`).
+
+Lai pārliecinātos, ka testi tiešām kaut ko pārbauda, es apzināti salaboju kodu 18 vietās (piemēram, izņēmu PIN mēģinājumu ierobežojumu, slēptā lauka pārbaudi pret botiem, HTML aizsardzību Telegram ziņā) un pārbaudīju, ka testi krīt.
+
 ## 🚀 Palaišana
 
 ```bash
@@ -129,6 +144,7 @@ cp .env.example .env.local
 app/          lapas un API (forma, inbox, leads, auth, ping)
 components/   forma, inbox, līda kartīte, PIN un zvana logi
 lib/          datubāze, AI, Telegram, autorizācija, validācija
-scripts/      Telegram čata piesaiste
+tests/        loģikas un API testi (unit) un pārlūka testi (e2e)
+scripts/      Telegram čata piesaiste, dzīvās vietnes pārbaude (smoke)
 supabase.sql  tabulas un piekļuves tiesības
 ```

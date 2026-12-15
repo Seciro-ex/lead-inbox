@@ -1,3 +1,7 @@
 .claude/
 .env*
 docs/
+tests/
+test-results/
+playwright.config.ts
+vitest.config.mts

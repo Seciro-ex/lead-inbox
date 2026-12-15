@@ -12,7 +12,7 @@ const HEDGE_MS = 5_000;
 const ATTEMPT_TIMEOUT_MS = 15_000;
 
 /** Resolves with the first task that succeeds; rejects only when all of them have failed. */
-function firstSuccess<T>(tasks: (() => Promise<T>)[], delayMs: number) {
+export function firstSuccess<T>(tasks: (() => Promise<T>)[], delayMs: number) {
   return new Promise<T>((resolve, reject) => {
     let next = 0;
     let running = 0;
@@ -76,7 +76,7 @@ Write flawless Latvian with correct diacritics.`;
 
 // Despite the prompt, the model sometimes cuts the ending off a name like Sanita ("Labdien, Sanit"),
 // so the name in the greeting is put right here.
-function fixVocative(opener: string, fullName: string) {
+export function fixVocative(opener: string, fullName: string) {
   const first = fullName.trim().split(/\s+/)[0];
   if (first.length < 3 || !/[ae]$/i.test(first)) return opener;
   const stem = first.slice(0, -1).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
